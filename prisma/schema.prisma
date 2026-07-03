@@ -1,0 +1,109 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  RESIDENT
+  ADMIN
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum Status {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum NotificationStatus {
+  SENT
+  FAILED
+}
+
+model User {
+  id               String            @id @default(uuid())
+  email            String            @unique
+  password         String
+  name             String
+  role             Role              @default(RESIDENT)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  complaints       Complaint[]
+  changedHistories ComplaintHistory[]
+  notices          Notice[]
+}
+
+model Category {
+  id         String      @id @default(uuid())
+  name       String      @unique
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  complaints Complaint[]
+}
+
+model Complaint {
+  id          String             @id @default(uuid())
+  description String
+  image       String?            // Cloudinary URL
+  priority    Priority           @default(LOW)
+  status      Status             @default(OPEN)
+  residentId  String
+  resident    User               @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  categoryId  String
+  category    Category           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  resolvedAt  DateTime?
+  overdue     Boolean            @default(false)
+  histories   ComplaintHistory[]
+}
+
+model ComplaintHistory {
+  id          String    @id @default(uuid())
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  oldStatus   Status
+  newStatus   Status
+  timestamp   DateTime  @default(now())
+  changedById String
+  changedBy   User      @relation(fields: [changedById], references: [id])
+  note        String?
+}
+
+model Notice {
+  id          String   @id @default(uuid())
+  title       String
+  content     String
+  pinned      Boolean  @default(false)
+  important   Boolean  @default(false)
+  adminId     String
+  admin       User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Setting {
+  key         String   @id
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model NotificationLog {
+  id             String             @id @default(uuid())
+  recipientEmail String
+  subject        String
+  content        String
+  status         NotificationStatus
+  error          String?
+  createdAt      DateTime           @default(now())
+}
+
